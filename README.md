@@ -1,1 +1,44 @@
-# Multimodal_Video_Search
+# 🎬 Local Multimodal Video Semantic Search (PoC)
+
+![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)
+![OpenCV](https://img.shields.io/badge/OpenCV-Native_Extraction-green.svg)
+![Ollama](https://img.shields.io/badge/Ollama-LLaVA%20%7C%20Gemma2-orange.svg)
+![Streamlit](https://img.shields.io/badge/Streamlit-UI%20%26%20Heatmap-red.svg)
+
+## 📌 Project Overview
+This repository contains a **Proof of Concept (PoC)** for a fully localized, privacy-preserving Multimodal Retrieval-Augmented Generation (RAG) system. It is specifically designed to index and search non-standard video data (e.g., animated videos like *Chiikawa* without standard embedded subtitles) using Vision-Language Models (VLMs) and LLM-based query translation.
+
+## ⚙️ Architecture & Pipeline
+The system operates entirely locally with the following automated pipeline:
+
+1. **Vision Ingestion (OpenCV):** Extracts keyframes from local video files at a fixed interval (e.g., 1 frame per 2 seconds).
+2. **Semantic Captioning (LLaVA via Ollama):** Processes each extracted frame through LLaVA to generate dense contextual descriptions. Timestamps and descriptions are paired and stored in a structured JSON database.
+3. **Cross-Lingual Query Understanding (Gemma 2):** When a user inputs a query in their native language (e.g., Chinese "乌萨奇"), Gemma 2 interprets the context and translates it into optimized English keywords (e.g., "Usagi") to maximize retrieval accuracy.
+4. **Vector Embedding & Retrieval (Nomic):** Both the generated video captions and the optimized user queries are embedded into high-dimensional vectors. Cosine similarity is calculated to rank the Top-3 closest matches.
+5. **Interactive UI (Streamlit):** Visualizes the relevance scores using a heatmap and automatically seeks the source video file to the exact matched timestamp for playback.
+
+## 🚧 Current Bottlenecks & Future Roadmap
+While this pure Python/Ollama pipeline successfully proves the concept of local multimodal search, it exposes critical bottlenecks typical of AI PC environments:
+
+* **Performance Overhead:** Currently, processing a 68-second video takes approximately 10 minutes (computation ratio ~10:1) relying on Python wrappers.
+* **Memory Constraints:** Loading large VLMs (LLaVA) alongside embedding models causes significant RAM/VRAM spikes.
+
+**Next Steps (My GSoC 2026 Vision):** To make this architecture production-ready for desktop AI PCs, I am proposing to migrate the heavy pre-processing and pipeline orchestration to a **C++ Native pipeline**. By leveraging C++ with OpenCV and integrating with optimized inference engines (like **OpenVINO**), we can achieve zero-copy memory management, eliminate Python's GIL bottlenecks, and drastically reduce the indexing time.
+```mermaid
+graph TD
+    subgraph Local Ingestion
+        A[Non-standard Video] -->|OpenCV| B(Frame Extraction)
+        B -->|1 Frame / 2 Secs| C{Ollama: LLaVA}
+        C -->|Generate Dense Captions| D[(Local JSON VectorDB)]
+    end
+
+    subgraph User Query & Retrieval
+        E[User Native Query e.g. 乌萨奇] -->|Ollama: Gemma 2| F[Optimized English Query]
+        F -->|Nomic Embeddings| G[Cosine Similarity Search]
+        D -->|Nomic Embeddings| G
+    end
+
+    subgraph UI & Playback
+        G -->|Top-3 Matches| H[Streamlit Interactive UI]
+        H -->|Render Heatmap| I(Exact Timestamp Playback)
+    end
