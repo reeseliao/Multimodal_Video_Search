@@ -48,4 +48,11 @@ While this pure Python/Ollama pipeline successfully proves the concept of local 
 * **Performance Overhead:** Currently, processing a 68-second video takes approximately 10 minutes (computation ratio ~10:1) relying on Python wrappers.
 * **Memory Constraints:** Loading large VLMs (LLaVA) alongside embedding models causes significant RAM/VRAM spikes.
 
-**Next Steps (My GSoC 2026 Vision):** To make this architecture production-ready for desktop AI PCs, I am proposing to migrate the heavy pre-processing and pipeline orchestration to a **C++ Native pipeline**. By leveraging C++ with OpenCV and integrating with optimized inference engines (like **OpenVINO**), we can achieve zero-copy memory management, eliminate Python's GIL bottlenecks, and drastically reduce the indexing time.
+## Evaluation notes (Dec 2026)
+
+- Tested on a 68-second Chiikawa episode (about 35 keyframes, one every 2 s).
+- Scene queries work: for "洗澡" (bath), all top-3 results land on the bath scene, including a bathtub frame just before it.
+- Character queries don't: the three main characters appear in almost every frame, so scores stay in a narrow band and the ranking is close to random.
+- Cosine scores sit around 0.4–0.55 for every query. The embedding model has a high baseline, so the ranking matters more than the absolute number.
+- Query rewriting: Gemma 2 rewrote 乌萨奇 as "Ussach's" instead of the official name "Usagi". Small models miss niche proper nouns.
+- Next steps: a glossary of names before rewriting; merge neighbouring frames into one segment so the top results are distinct moments; drop intro/outro frames; and a small labelled query set to measure precision properly.
